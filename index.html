@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>NEXLINK</title>
+<meta name="claude:search" content="NEXLINK est un site de liens en bio type Linktree. On choisit un pseudo, on ajoute ses liens (Twitch, Discord), sa photo et son fond, puis on publie et on copie le lien.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f4f8;--fg:#15151f;--card:#fff;--ac:#6c4cff;--bd:#dcdce6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101018;--fg:#f1f1f7;--card:#1b1b27;--bd:#2e2e40}}
+:root[data-theme="dark"]{--bg:#101018;--fg:#f1f1f7;--card:#1b1b27;--bd:#2e2e40}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+button,input{font:inherit}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:600}
+.btn.alt{background:transparent;color:var(--fg);border:1px solid var(--bd)}
+input[type=text],input[type=url]{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--fg)}
+.center{min-height:80vh;display:grid;place-items:center;padding:20px}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:24px;width:min(380px,100%);display:grid;gap:12px;text-align:center}
+.logo{font-size:28px;font-weight:800;color:var(--ac)}
+.bar{display:flex;gap:8px;align-items:center;padding:10px 14px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
+.bar .sp{flex:1}
+.wrap{display:grid;grid-template-columns:1fr;gap:16px;padding:14px;max-width:900px;margin:auto}
+@media(min-width:760px){.wrap{grid-template-columns:1fr 1fr}}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;display:grid;gap:10px;align-content:start}
+.row{display:flex;gap:6px}
+.prev{border-radius:16px;min-height:420px;padding:28px 16px;text-align:center;background-size:cover;background-position:center;color:#fff}
+.av{width:92px;height:92px;border-radius:50%;object-fit:cover;background:#888;border:3px solid #fff}
+.lk{display:block;margin:10px auto;max-width:340px;padding:13px;border-radius:12px;background:rgba(255,255,255,.92);color:#111;text-decoration:none;font-weight:600}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));display:none;gap:10px;z-index:9}
+.sheet.on{display:grid}
+.small{font-size:13px;opacity:.7}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:grid;place-items:center;padding:12px}
+.pn{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:16px;padding:16px;width:min(640px,100%);max-height:90vh;overflow:auto;display:grid;gap:10px}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px}
+.sw{height:44px;border-radius:10px;border:1px solid var(--bd);cursor:pointer;padding:0}
+.sw:hover{outline:2px solid var(--ac)}
+.more{width:40px;height:40px;border:2px dashed var(--bd);border-radius:10px;background:transparent;color:var(--fg);cursor:pointer;font-size:18px;line-height:1;padding:0}
+</style></head><body>
+<div id="app"></div>
+<div class="sheet" id="sheet"><b>Ta page est publiée 🎉</b>
+<input type="text" id="lnk" readonly><div class="row"><button class="btn" id="cp" style="flex:1">Copier le lien</button><button class="btn alt" id="cl">Fermer</button></div></div>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const BGS=['linear-gradient(135deg,#6c4cff,#ff4ca0)','linear-gradient(135deg,#0f2027,#2c5364)','linear-gradient(135deg,#f12711,#f5af19)','linear-gradient(135deg,#134e5e,#71b280)','#111'];
+function db(){try{return JSON.parse(localStorage.getItem('nx')||'{}')}catch(e){return{}}}
+function save(d){try{localStorage.setItem('nx',JSON.stringify(d))}catch(e){}}
+function me(){try{return localStorage.getItem('nxme')||''}catch(e){return''}}
+function setMe(p){try{localStorage.setItem('nxme',p)}catch(e){}}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function page(p){const bg=p.img?`url(${p.img})`:(/^[#\w(),.% -]+$/.test(p.css||'')?p.css:BGS[p.bg||0]);
+ return `<div class="prev" style="background:${bg}"><img class="av" src="${p.av||'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="92" height="92"><rect width="92" height="92" fill="#888"/></svg>')}" alt=""><h2 style="margin:10px 0 2px">@${esc(p.name)}</h2><div style="opacity:.85">${esc(p.bio||'')}</div><div style="margin-top:16px">${(p.links||[]).filter(l=>l.u).map(l=>`<a class="lk" target="_blank" rel="noopener" href="${esc(/^https?:\/\//.test(l.u)?l.u:'https://'+l.u)}">${esc(l.t||l.u)}</a>`).join('')}</div></div>`}
+function route(){const h=location.hash.slice(1).toLowerCase(),d=db();
+ if(h&&d[h]&&d[h].pub){app.innerHTML=`<div class="wrap" style="grid-template-columns:1fr">${page(d[h])}<div style="text-align:center"><a href="#" class="small" onclick="go('')">Créer ma page sur NEXLINK</a></div></div>`;return}
+ const m=me();m&&d[m]?edit(m):auth(h&&!d[h]?'Cette page n’existe pas (sur cet appareil).':'')}
+function go(h){location.hash=h;setTimeout(route,0)}
+function auth(msg){app.innerHTML=`<div class="center"><div class="box"><div class="logo">NEXLINK</div><div>Crée ton compte ou connecte-toi</div><input type="text" id="ps" placeholder="Ton pseudo" maxlength="20" autocomplete="off"><button class="btn" id="go">Continuer</button><div class="small" id="msg">${esc(msg)}</div></div></div>`;
+ const f=()=>{const p=$('#ps').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');if(p.length<2){$('#msg').textContent='Pseudo : 2 caractères minimum (lettres, chiffres, _).';return}
+  const d=db();if(!d[p])d[p]={name:p,bio:'',links:[{t:'Ma chaîne Twitch',u:''},{t:'Mon serveur Discord',u:''}],bg:0,av:'',img:'',pub:false};save(d);setMe(p);location.hash='';edit(p)};
+ $('#go').onclick=f;$('#ps').onkeydown=e=>{if(e.key==='Enter')f()}}
+function edit(n){const d=db(),p=d[n];
+ app.innerHTML=`<div class="bar"><button class="btn" id="pub">Publier</button><span class="sp"></span><b>@${esc(n)}</b><button class="btn alt" id="out">Quitter</button></div>
+ <div class="wrap"><div class="panel"><b>Profil</b><input type="text" id="bio" placeholder="Ta bio" value="${esc(p.bio)}" maxlength="80">
+ <div class="row"><label class="btn alt">Photo de profil<input type="file" id="av" accept="image/*" hidden></label><label class="btn alt">Fond (image)<input type="file" id="bgf" accept="image/*" hidden></label></div>
+ <div class="row" style="flex-wrap:wrap">${BGS.map((b,i)=>`<button class="btn" data-b="${i}" style="background:${b};width:40px;height:40px;padding:0" aria-label="Fond ${i+1}"></button>`).join('')}<button class="more" id="more" aria-label="Plus de couleurs">⋯</button></div>
+ <b>Mes liens</b><div id="ls"></div><button class="btn alt" id="add">+ Ajouter un lien</button></div>
+ <div id="pv"></div></div>`;
+ const ls=$('#ls'),pv=$('#pv');
+ const draw=()=>{pv.innerHTML=page(p)};
+ const sv=()=>{d[n]=p;save(d);draw()};
+ const rl=()=>{ls.innerHTML='';p.links.forEach((l,i)=>{const r=document.createElement('div');r.className='row';r.style.marginBottom='6px';
+  r.innerHTML='<input type="text" placeholder="Nom" style="flex:1"><input type="url" placeholder="https://..." style="flex:2"><button class="btn alt" aria-label="Supprimer">✕</button>';
+  const [a,b,x]=r.children;a.value=l.t;b.value=l.u;a.oninput=()=>{l.t=a.value;sv()};b.oninput=()=>{l.u=b.value;sv()};x.onclick=()=>{p.links.splice(i,1);sv();rl()};ls.appendChild(r)})};
+ const img=(f,cb)=>{if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};im.src=r.result};r.readAsDataURL(f)};
+ $('#bio').oninput=e=>{p.bio=e.target.value;sv()};
+ $('#av').onchange=e=>img(e.target.files[0],u=>{p.av=u;sv()});
+ $('#bgf').onchange=e=>img(e.target.files[0],u=>{p.img=u;sv()});
+ document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{p.bg=+b.dataset.b;p.css='';p.img='';sv()});
+ $('#add').onclick=()=>{p.links.push({t:'',u:''});sv();rl()};
+ $('#more').onclick=()=>pal(v=>{p.css=v;p.img='';sv()});
+ $('#out').onclick=()=>{setMe('');route()};
+ $('#pub').onclick=()=>{p.pub=true;sv();const u=location.href.split('#')[0]+'#'+n;$('#lnk').value=u;$('#sheet').classList.add('on')};
+ rl();draw()}
+function pal(apply){const o=document.createElement('div');o.className='ov';
+ const S=[];for(const l of [18,32,46,60,74,88])for(let h=0;h<360;h+=30)S.push(`hsl(${h},85%,${l}%)`);['#000000','#1f1f1f','#4a4a4a','#808080','#b8b8b8','#ffffff'].forEach(c=>S.push(c));
+ const G=[['#ff512f','#dd2476'],['#6c4cff','#ff4ca0'],['#00c6ff','#0072ff'],['#f7971e','#ffd200'],['#11998e','#38ef7d'],['#8e2de2','#4a00e0'],['#fc466b','#3f5efb'],['#0f2027','#2c5364'],['#ee0979','#ff6a00'],['#56ab2f','#a8e063'],['#4568dc','#b06ab3'],['#ff9a9e','#fad0c4'],['#a1c4fd','#c2e9fb'],['#232526','#414345'],['#f953c6','#b91d73'],['#00b09b','#96c93d'],['#1a2980','#26d0ce'],['#ff0844','#ffb199'],['#7f00ff','#e100ff'],['#f12711','#f5af19'],['#2193b0','#6dd5ed'],['#cc2b5e','#753a88'],['#02aab0','#00cdac'],['#654ea3','#eaafc8'],['#000000','#434343'],['#ffecd2','#fcb69f'],['#43cea2','#185a9d'],['#ff5f6d','#ffc371'],['#06beb6','#48b1bf'],['#bc4e9c','#f80759']];
+ const D=[135,45,180,90];
+ const mk=(box,list)=>list.forEach(v=>{const b=document.createElement('button');b.className='sw';b.style.background=v;b.setAttribute('aria-label','Couleur');b.onclick=()=>apply(v);box.appendChild(b)});
+ o.innerHTML='<div class="pn"><div class="row"><b style="flex:1">Couleurs et dégradés</b><button class="btn alt" id="px">Fermer</button></div><b class="small">Unis</b><div class="gr" id="g1"></div><b class="small">Dégradés</b><div class="gr" id="g2"></div><b class="small">Crée le tien</b><div class="row" style="flex-wrap:wrap;align-items:center"><input type="color" id="c1" value="#6c4cff"><input type="color" id="c2" value="#ff4ca0"><input type="range" id="an" min="0" max="360" value="135" style="flex:1;min-width:120px"><select id="ty"><option value="linear">Linéaire</option><option value="radial">Radial</option></select></div></div>';
+ document.body.appendChild(o);
+ mk(o.querySelector('#g1'),S);mk(o.querySelector('#g2'),G.map(([a,b],i)=>`linear-gradient(${D[i%4]}deg,${a},${b})`));
+ const cu=()=>{const a=o.querySelector('#c1').value,b=o.querySelector('#c2').value,n=o.querySelector('#an').value;apply(o.querySelector('#ty').value==='radial'?`radial-gradient(circle,${a},${b})`:`linear-gradient(${n}deg,${a},${b})`)};
+ ['#c1','#c2','#an','#ty'].forEach(s=>o.querySelector(s).oninput=cu);
+ const cl=()=>o.remove();o.querySelector('#px').onclick=cl;o.onclick=e=>{if(e.target===o)cl()}}
+$('#cp').onclick=async()=>{const i=$('#lnk');try{await navigator.clipboard.writeText(i.value)}catch(e){i.select();document.execCommand('copy')}$('#cp').textContent='Lien copié ✓';setTimeout(()=>$('#cp').textContent='Copier le lien',1800)};
+$('#cl').onclick=()=>$('#sheet').classList.remove('on');
+addEventListener('hashchange',route);route();
+</script></body></html>
